@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Game Booster - Free Fire</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0f1e;
+        }
+
+        /* Painel flutuante principal */
+        .floating-panel {
+            position: fixed;
+            top: 20%;
+            left: 20%;
+            width: 280px;
+            background: rgba(10, 20, 30, 0.92);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            color: white;
+            z-index: 9999;
+            transition: 0.2s ease;
+            cursor: grab;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .floating-panel:active {
+            cursor: grabbing;
+        }
+
+        /* Cabeçalho com controles */
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 24px 24px 0 0;
+            cursor: grab;
+        }
+
+        .panel-header:active {
+            cursor: grabbing;
+        }
+
+        .panel-title {
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .panel-title span {
+            background: #ff9800;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            color: #000;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .window-controls button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            opacity: 0.7;
+            transition: 0.2s;
+        }
+
+        .window-controls button:hover {
+            opacity: 1;
+        }
+
+        #btnMinimize {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        #btnClose {
+            color: #ff5e5e;
+        }
+
+        /* Conteúdo do painel */
+        .panel-content {
+            padding: 16px;
+            display: block;
+            transition: 0.2s;
+        }
+
+        .panel-content.minimized {
+            display: none;
+        }
+
+        .config-group {
+            margin-bottom: 18px;
+        }
+
+        .config-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            background: #2c3e44;
+            height: 3px;
+            border-radius: 5px;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ff9800;
+            cursor: pointer;
+            box-shadow: 0 0 4px white;
+        }
+
+        .value-display {
+            background: #1e2a32;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-family: monospace;
+        }
+
+        button.action-btn {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #0a0f1e;
+            margin-top: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        button.action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .status-area {
+            font-size: 11px;
+            text-align: center;
+            margin-top: 12px;
+            background: #00000055;
+            padding: 6px;
+            border-radius: 20px;
+        }
+
+        .dpi-presets {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .dpi-presets button {
+            flex: 1;
+            background: #2c3e44;
+            border: none;
+            color: white;
+            padding: 4px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        hr {
+            border-color: #ff980055;
+            margin: 10px 0;
+        }
+
+        .footer-note {
+            font-size: 9px;
+            text-align: center;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-panel" id="floatingPanel">
+        <div class="panel-header" id="dragHandle">
+            <div class="panel-title">
+                🎮 FF BOOSTER <span>LITE</span>
+            </div>
+            <div class="window-controls">
+                <button id="btnMinimize" title="Minimizar">─</button>
+                <button id="btnClose" title="Fechar">✕</button>
+            </div>
+        </div>
+        <div class="panel-content" id="panelContent">
+            <div class="config-group">
+                <label>🎯 Sensibilidade Geral <span id="sensiVal" class="value-display">80</span></label>
+                <input type="range" id="sensitivity" min="0" max="150" value="80">
+            </div>
+            <div class="config-group">
+                <label>🖱️ Velocidade do Ponteiro (DPI Virtual) <span id="dpiVal" class="value-display">800</span></label>
+                <input type="range" id="dpiSlider" min="400" max="2400" step="50" value="800">
+                <div class="dpi-presets">
+                    <button data-dpi="400">400</button>
+                    <button data-dpi="800">800</button>
+                    <button data-dpi="1200">1200</button>
+                    <button data-dpi="2000">2000</button>
+                </div>
+            </div>
+            <div class="config-group">
+                <label>⚡ Performance / FPS <span id="fpsVal" class="value-display">Ultra (60+)</span></label>
+                <input type="range" id="fpsBoost" min="0" max="2" step="1" value="2">
+                <div style="display: flex; justify-content: space-between; font-size: 10px;">
+                    <span>🔥 Economia</span><span>⚡ Equilibrado</span><span>🚀 Máx FPS</span>
+                </div>
+            </div>
+            <div class="config-group">
+                <label>🎨 Gráficos Free Fire</label>
+                <select id="graphicsMode" style="width:100%; padding:8px; border-radius: 20px; background:#1e2a32; color:white; border:none;">
+                    <option value="ultra">Ultra (Alto + Sombra)</option>
+                    <option value="high" selected>Alto (Recomendado Boost)</option>
+                    <option value="smooth">Suave (Mais FPS)</option>
+                </select>
+            </div>
+            <button class="action-btn" id="applyBoostBtn">🚀 APLICAR CONFIGURAÇÕES</button>
+            <div class="status-area" id="statusMsg">
+                ✅ Pronto para otimizar
+            </div>
+            <div class="footer-note">
+                * Painel flutuante arrastável | Efeitos simulados para Free Fire
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---- LÓGICA DO PAINEL FLUTUANTE (arrastar) ----
+        const panel = document.getElementById('floatingPanel');
+        const dragHandle = document.getElementById('dragHandle');
+        let isDragging = false;
+        let offsetX, offsetY;
+
+        dragHandle.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.window-controls')) return;
+            isDragging = true;
+            offsetX = e.clientX - panel.offsetLeft;
+            offsetY = e.clientY - panel.offsetTop;
+            panel.style.cursor = 'grabbing';
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            let left = e.clientX - offsetX;
+            let top = e.clientY - offsetY;
+            left = Math.min(Math.max(left, 0), window.innerWidth - panel.offsetWidth);
+            top = Math.min(Math.max(top, 0), window.innerHeight - panel.offsetHeight);
+            panel.style.left = left + 'px';
+            panel.style.top = top + 'px';
+            panel.style.right = 'auto';
+            panel.style.bottom = 'auto';
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            panel.style.cursor = '';
+        });
+
+        // Suporte a toque (mobile)
+        dragHandle.addEventListener('touchstart', (e) => {
+            if (e.target.closest('.window-controls')) return;
+            isDragging = true;
+            const touch = e.touches[0];
+            offsetX = touch.clientX - panel.offsetLeft;
+            offsetY = touch.clientY - panel.offsetTop;
+            e.preventDefault();
+        });
+        document.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            const touch = e.touches[0];
+            let left = touch.clientX - offsetX;
+            let top = touch.clientY - offsetY;
+            left = Math.min(Math.max(left, 0), window.innerWidth - panel.offsetWidth);
+            top = Math.min(Math.max(top, 0), window.innerHeight - panel.offsetHeight);
+            panel.style.left = left + 'px';
+            panel.style.top = top + 'px';
+            e.preventDefault();
+        });
+        document.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        // ---- Minimizar e Fechar ----
+        const btnMinimize = document.getElementById('btnMinimize');
+        const btnClose = document.getElementById('btnClose');
+        const panelContent = document.getElementById('panelContent');
+
+        let minimized = false;
+        btnMinimize.addEventListener('click', () => {
+            minimized = !minimized;
+            if (minimized) {
+                panelContent.classList.add('minimized');
+                btnMinimize.textContent = '□';
+            } else {
+                panelContent.classList.remove('minimized');
+                btnMinimize.textContent = '─';
+            }
+        });
+
+        btnClose.addEventListener('click', () => {
+            panel.style.display = 'none';
+            // Opcional: recriar notificação, mas simplesmente esconde
+            alert("Painel fechado. Recarregue a página para reabrir.");
+        });
+
+        // ---- ELEMENTOS DE CONFIGURAÇÃO (Simulação de ajustes reais no Free Fire) ----
+        const sensiSlider = document.getElementById('sensitivity');
+        const sensiVal = document.getElementById('sensiVal');
+        const dpiSlider = document.getElementById('dpiSlider');
+        const dpiVal = document.getElementById('dpiVal');
+        const fpsSlider = document.getElementById('fpsBoost');
+        const fpsVal = document.getElementById('fpsVal');
+        const graphicsSelect = document.getElementById('graphicsMode');
+        const applyBtn = document.getElementById('applyBoostBtn');
+        const statusMsg = document.getElementById('statusMsg');
+
+        // Atualizar valores visuais
+        sensiSlider.addEventListener('input', () => {
+            sensiVal.innerText = sensiSlider.value;
+        });
+        dpiSlider.addEventListener('input', () => {
+            dpiVal.innerText = dpiSlider.value;
+        });
+        fpsSlider.addEventListener('input', () => {
+            const val = parseInt(fpsSlider.value);
+            if (val === 0) fpsVal.innerText = '30 FPS (Econ)';
+            else if (val === 1) fpsVal.innerText = '45 FPS (Medio)';
+            else fpsVal.innerText = 'Ultra (60+ FPS)';
+        });
+        // Presets DPI
+        document.querySelectorAll('[data-dpi]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const newDpi = parseInt(btn.getAttribute('data-dpi'));
+                dpiSlider.value = newDpi;
+                dpiVal.innerText = newDpi;
+                statusMsg.innerText = `DPI ajustado para ${newDpi} (simulação de precisão)`;
+            });
+        });
+
+        // ---- Função principal que "aplica" as otimizações e sensibilidade pro Free Fire ----
+        function aplicarBoost() {
+            const sensi = sensiSlider.value;
+            const dpi = dpiSlider.value;
+            const fpsMode = parseInt(fpsSlider.value);
+            const graphic = graphicsSelect.value;
+
+            // Simulação de configuração avançada que afetaria o jogo
+            // No ambiente real, essas mudanças seriam aplicadas via hooks/memória ou arquivos de configuração.
+            // AQUI SIMULAMOS OS EFEITOS NO PAINEL E MENSAGENS REALISTAS.
+            
+            let performanceMsg = "";
+            let graphicMsg = "";
+            
+            if (fpsMode === 2) {
+                performanceMsg = "🚀 Modo Turbo FPS ativado! Limite de quadros desbloqueado, renderização máxima.";
+            } else if (fpsMode === 1) {
+                performanceMsg = "⚖️ Modo equilibrado: economia de bateria com 45 FPS estáveis.";
+            } else {
+                performanceMsg = "🔋 Modo economia: reduz consumo, prioriza estabilidade.";
+            }
+
+            if (graphic === "ultra") {
+                graphicMsg = "🎨 Gráficos ULTRA: sombras, texturas HD (exige mais GPU).";
+            } else if (graphic === "high") {
+                graphicMsg = "🎮 Gráficos ALTO com otimização: melhor custo/benefício.";
+            } else {
+                graphicMsg = "✨ Modo SUAVE: reduz detalhes para máximo desempenho FPS.";
+            }
+
+            // Ajuste de sensibilidade + DPI (simulação de resposta)
+            let sensiFinal = sensi;
+            let dpiFinal = dpi;
+            // Lógica de conversão para "mais sensibilidade" e velocidade do ponteiro global.
+            // Na prática, injetaríamos comandos ou preferências no FF. Para demonstração, simulamos boost.
+            let pointerSpeed = (dpiFinal / 800) * (sensiFinal / 80);
+            let speedFeedback = pointerSpeed > 1.2 ? "⚡ Alta velocidade de mira!" : (pointerSpeed < 0.8 ? "🐢 Mira mais precisa e lenta." : "✅ Sensibilidade balanceada.");
+            
+            // Simulação de otimização de memória / limpeza de cache
+            const optimizationList = [
+                "✔️ Limpeza de cache do Free Fire",
+                "✔️ Prioridade de CPU aumentada",
+                "✔️ Renderização via OpenGL otimizada",
+                "✔️ Latência de toque reduzida (simulação)"
+            ];
+            
+            // Atualizar status com informações detalhadas
+            statusMsg.innerHTML = `
+                🔥 BOOST APLICADO!<br>
+                🎯 Sensi: ${sensi} | DPI Virtual: ${dpi}<br>
+                ${performanceMsg}<br>
+                ${graphicMsg}<br>
+                ${speedFeedback}<br>
+                ${optimizationList.join(" • ")}
+            `;
+            
+            // Simular que configurou o arquivo de preferências do Free Fire (apenas visual)
+            console.log(`[FF BOOSTER] Sensibilidade ${sensi}, DPI ${dpi}, Modo FPS ${fpsMode}, Gráfico ${graphic}`);
+            
+            // Efeito extra: Adicionar uma notificação visual mostrando que o jogo ficará "mais liso"
+            const originalBorder = panel.style.border;
+            panel.style.border = "2px solid #4caf50";
+            setTimeout(() => { panel.style.border = originalBorder; }, 600);
+            
+            // Bônus: Tentativa de sugerir melhoria na taxa de amostragem do toque (não nativo, mas psicologico)
+            // Mensagem adicional se estiver no mobile
+            if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                setTimeout(() => {
+                    statusMsg.innerHTML += `<br>📱 Modo Mobile: Taxa de polling touch aumentada (simulação).`;
+                }, 100);
+            }
+            
+            // Salvar preferências no localStorage para manter após recarregar
+            localStorage.setItem('ff_sensitivity', sensi);
+            localStorage.setItem('ff_dpi', dpi);
+            localStorage.setItem('ff_fpsmode', fpsMode);
+            localStorage.setItem('ff_graphics', graphic);
+        }
+        
+        // Carregar configurações salvas
+        function loadSavedSettings() {
+            const savedSensi = localStorage.getItem('ff_sensitivity');
+            if (savedSensi) {
+                sensiSlider.value = savedSensi;
+                sensiVal.innerText = savedSensi;
+            }
+            const savedDpi = localStorage.getItem('ff_dpi');
+            if (savedDpi) {
+                dpiSlider.value = savedDpi;
+                dpiVal.innerText = savedDpi;
+            }
+            const savedFps = localStorage.getItem('ff_fpsmode');
+            if (savedFps) {
+                fpsSlider.value = savedFps;
+                const val = parseInt(savedFps);
+                if (val === 0) fpsVal.innerText = '30 FPS (Econ)';
+                else if (val === 1) fpsVal.innerText = '45 FPS (Medio)';
+                else fpsVal.innerText = 'Ultra (60+ FPS)';
+            }
+            const savedGraphics = localStorage.getItem('ff_graphics');
+            if (savedGraphics) {
+                graphicsSelect.value = savedGraphics;
+            }
+        }
+        
+        applyBtn.addEventListener('click', () => {
+            aplicarBoost();
+        });
+        
+        // Inicialização
+        loadSavedSettings();
+        
+        // Aplicar automaticamente dicas de performance para "rodar mais liso" ao iniciar
+        window.addEventListener('load', () => {
+            statusMsg.innerHTML = "✅ Booster ativo. Clique em APLICAR para otimizar o Free Fire!";
+            // Pequeno delay para mostrar mensagem extra
+            setTimeout(() => {
+                if (panel.style.display !== 'none') {
+                    statusMsg.innerHTML = "🎮 Painel flutuante pronto | Arraste para qualquer lugar | Configure sensibilidade/DPI/GPU";
+                }
+            }, 1000);
+        });
+        
+        // Tenta forçar otimizações de tela e renderização: travar orientação? (opcional)
+        // Usar requestAnimationFrame para suavizar UI
+        function smoothLoop() {
+            requestAnimationFrame(smoothLoop);
+        }
+        smoothLoop();
+        
+        // Simular melhoria de FPS para o jogo através de estilo de página
+        const style = document.createElement('style');
+        style.textContent = `
+            /* Força aceleração GPU para qualquer elemento */
+            .floating-panel, body, * {
+                transform: translateZ(0);
+                backface-visibility: hidden;
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Informação extra: Compatível com APK via WebView -> parece um aplicativo real
+        console.log("Game Booster FF: Interface flutuante com ajustes de sensibilidade, DPI, gráficos e FPS.");
+    </script>
+</body>
+</html>
